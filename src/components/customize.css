@@ -1,0 +1,166 @@
+.cz-root {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: 'Inter', system-ui, -apple-system, sans-serif;
+  color: #eef1ff;
+  overflow: hidden;
+  padding: 20px;
+}
+.cz-bg {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(circle at 25% 15%, rgba(255, 89, 0, 0.18), transparent 45%),
+    radial-gradient(circle at 80% 80%, rgba(76, 201, 240, 0.16), transparent 45%),
+    linear-gradient(160deg, #0c0a12, #060509);
+}
+.cz-panel {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(280px, 1fr) minmax(320px, 1.05fr);
+  gap: 18px;
+  width: min(960px, 100%);
+  max-height: 92vh;
+  background: rgba(18, 16, 24, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 22px;
+  padding: 18px;
+  backdrop-filter: blur(14px);
+  box-shadow: 0 30px 80px -30px rgba(0, 0, 0, 0.8);
+  animation: czlift 0.5s ease;
+}
+@keyframes czlift {
+  from { opacity: 0; transform: translateY(16px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* ---- Preview ------------------------------------------------------------ */
+.cz-preview {
+  position: relative;
+  border-radius: 16px;
+  overflow: hidden;
+  min-height: 340px;
+  background: #161320;
+  border: 1px solid rgba(255, 255, 255, 0.06);
+}
+.cz-preview canvas { display: block; width: 100% !important; height: 100% !important; }
+.cz-preview-tag {
+  position: absolute;
+  bottom: 12px;
+  left: 0;
+  right: 0;
+  text-align: center;
+  font-size: 12px;
+  letter-spacing: 0.05em;
+  color: #aab0d0;
+  text-transform: uppercase;
+  pointer-events: none;
+}
+
+/* ---- Controls ----------------------------------------------------------- */
+.cz-controls {
+  overflow-y: auto;
+  padding-right: 6px;
+}
+.cz-controls::-webkit-scrollbar { width: 8px; }
+.cz-controls::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.12);
+  border-radius: 8px;
+}
+.cz-head h2 {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 900;
+  background: linear-gradient(90deg, #ff7a33, #4cc9f0);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.cz-head p {
+  margin: 4px 0 16px;
+  font-size: 13px;
+  color: #9aa0c0;
+}
+.cz-field { margin-bottom: 14px; }
+.cz-label {
+  display: block;
+  font-size: 12px;
+  letter-spacing: 0.04em;
+  color: #8a90b0;
+  margin-bottom: 8px;
+}
+.cz-swatches { display: flex; flex-wrap: wrap; gap: 8px; }
+.cz-swatch {
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  border: 2px solid rgba(255, 255, 255, 0.12);
+  cursor: pointer;
+  transition: transform 0.12s ease, border-color 0.12s ease;
+}
+.cz-swatch:hover { transform: scale(1.08); }
+.cz-swatch.is-active {
+  border-color: #fff;
+  box-shadow: 0 0 0 2px rgba(255, 122, 51, 0.8);
+}
+.cz-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.cz-chip {
+  padding: 7px 14px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.04);
+  color: #d7dbf0;
+  font-size: 13px;
+  font-family: inherit;
+  cursor: pointer;
+  transition: all 0.12s ease;
+}
+.cz-chip:hover { background: rgba(255, 255, 255, 0.1); }
+.cz-chip.is-active {
+  background: linear-gradient(90deg, #ff5900, #ff7a33);
+  border-color: transparent;
+  color: #fff;
+  font-weight: 700;
+}
+
+.cz-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 18px;
+  position: sticky;
+  bottom: 0;
+  padding-top: 6px;
+}
+.cz-btn {
+  padding: 12px 18px;
+  border-radius: 12px;
+  border: none;
+  font-size: 14px;
+  font-weight: 800;
+  font-family: inherit;
+  cursor: pointer;
+  transition: transform 0.12s ease, box-shadow 0.2s ease;
+}
+.cz-btn:hover { transform: translateY(-1px); }
+.cz-btn.ghost {
+  background: rgba(255, 255, 255, 0.07);
+  color: #e6e9ff;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+}
+.cz-btn.primary {
+  flex: 1;
+  min-width: 160px;
+  color: #1a0c02;
+  background: linear-gradient(90deg, #ff5900, #ff8a3d);
+  box-shadow: 0 10px 30px -8px rgba(255, 89, 0, 0.7);
+}
+
+@media (max-width: 760px) {
+  .cz-panel { grid-template-columns: 1fr; max-height: 94vh; }
+  .cz-preview { min-height: 260px; }
+}
