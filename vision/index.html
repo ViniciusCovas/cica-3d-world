@@ -217,17 +217,59 @@
     </div>
 
     <div class="card">
-      <h2>🧠 Análisis profundo con Claude (opcional)</h2>
+      <h2>⚡ NVIDIA Vision — objetos de precisión (opcional)</h2>
       <div class="body">
         <div class="config-grid">
           <div class="field full">
-            <label for="api-key">API key de Anthropic (solo para el análisis profundo)</label>
+            <label for="nvidia-key">API key de NVIDIA (<a href="https://build.nvidia.com" target="_blank" rel="noopener" style="color:var(--accent)">build.nvidia.com</a>)</label>
+            <input type="password" id="nvidia-key" placeholder="nvapi-..." autocomplete="off" />
+            <div class="hint" id="nvidia-status">Comprobando proxy…</div>
+          </div>
+          <div class="field full">
+            <label for="gdino-prompt">Qué detectar — frases separadas por punto (en inglés funciona mejor)</label>
+            <input type="text" id="gdino-prompt"
+              value="cell phone . cup . mug . bottle . laptop . keyboard . book . chair . plant . tv . headphones . glasses . watch" />
+            <div class="hint">Grounding DINO detecta <b>lo que tú le escribas</b> — añade o quita frases libremente
+              (p. ej. «guitar . red box . coffee machine»).</div>
+          </div>
+          <div class="field">
+            <label for="gdino-enabled">Detector de objetos</label>
+            <select id="gdino-enabled">
+              <option value="off" selected>Local (MediaPipe, gratis)</option>
+              <option value="on">NVIDIA Grounding DINO (preciso)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="gdino-interval">Frecuencia NVIDIA</label>
+            <select id="gdino-interval">
+              <option value="2000">cada 2 s</option>
+              <option value="3000" selected>cada 3 s</option>
+              <option value="5000">cada 5 s</option>
+            </select>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>🧠 Análisis profundo — Claude o NVIDIA Cosmos (opcional)</h2>
+      <div class="body">
+        <div class="config-grid">
+          <div class="field full">
+            <label for="api-key">API key de Anthropic (solo para el motor Claude)</label>
             <input type="password" id="api-key" placeholder="sk-ant-..." autocomplete="off" />
             <div class="hint">El tiempo real funciona <b>sin API key</b> (modelos locales). La key solo se usa
               para el análisis contextual con Claude y se guarda únicamente en tu navegador.</div>
           </div>
           <div class="field">
-            <label for="model">Modelo</label>
+            <label for="deep-engine">Motor de análisis</label>
+            <select id="deep-engine">
+              <option value="claude" selected>Claude (Anthropic)</option>
+              <option value="cosmos">Cosmos Reason (NVIDIA)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="model">Modelo Claude</label>
             <select id="model">
               <option value="claude-opus-5" selected>Claude Opus 5 (recomendado)</option>
               <option value="claude-fable-5">Claude Fable 5 (máxima capacidad)</option>
@@ -308,10 +350,32 @@ const els = {
   stTime: $("st-time"), stPeople: $("st-people"), stEvents: $("st-events"),
   distMood: $("dist-mood"), distPosture: $("dist-posture"), distActivity: $("dist-activity"),
   btnExportJson: $("btn-export-json"), btnExportCsv: $("btn-export-csv"),
+  nvidiaKey: $("nvidia-key"), nvidiaStatus: $("nvidia-status"),
+  gdinoEnabled: $("gdino-enabled"), gdinoPrompt: $("gdino-prompt"), gdinoInterval: $("gdino-interval"),
+  deepEngine: $("deep-engine"),
 };
 
 els.apiKey.value = localStorage.getItem("anthropic_api_key") || "";
 els.apiKey.addEventListener("change", () => localStorage.setItem("anthropic_api_key", els.apiKey.value.trim()));
+els.nvidiaKey.value = localStorage.getItem("nvidia_api_key") || "";
+els.nvidiaKey.addEventListener("change", () => localStorage.setItem("nvidia_api_key", els.nvidiaKey.value.trim()));
+
+/* ---- Proxy NVIDIA: disponible solo si la app se sirve con server.js ---- */
+let nvidiaProxy = false;
+(async () => {
+  try {
+    const r = await fetch("/api/health");
+    const j = await r.json();
+    nvidiaProxy = !!j.ok;
+    els.nvidiaStatus.innerHTML = j.hasEnvKey
+      ? "✅ Proxy activo · API key configurada en el servidor"
+      : "✅ Proxy activo — pega tu key aquí o exporta NVIDIA_API_KEY";
+  } catch {
+    nvidiaProxy = false;
+    els.nvidiaStatus.innerHTML = "⚠️ Sin proxy: las funciones NVIDIA necesitan ejecutar <b>node server.mjs</b> y abrir <b>http://localhost:8787</b> (ver README). El resto funciona igual.";
+    els.gdinoEnabled.disabled = true;
+  }
+})();
 
 function setStatus(text, color) {
   els.statusText.textContent = text;
@@ -536,6 +600,11 @@ function loop() {
     updatePersonTracks(people, now, dt);
     draw(people, now);
 
+    if (gdinoOn() && now - lastGdinoTs > parseInt(els.gdinoInterval.value, 10)) {
+      lastGdinoTs = now;
+      gdinoDetect(); // asíncrono, no bloquea el bucle
+    }
+
     if (now - lastPanelTs > 500) { lastPanelTs = now; renderPanels(people); }
     if (now - lastStatsTs > 2000) { lastStatsTs = now; renderStats(); }
 
@@ -626,7 +695,133 @@ function updateObjectTracks(detections, now) {
 }
 
 function confirmedObjects() {
+  if (gdinoOn() && Date.now() - lastGdinoOk < 12000) {
+    return [...gdinoTracks.entries()].filter(([, tr]) => tr.confirmed);
+  }
   return [...objectTracks.entries()].filter(([, tr]) => tr.confirmed);
+}
+
+/* ================= NVIDIA Grounding DINO (objetos de precisión) ================= */
+const gdinoTracks = new Map(); // nombre -> {streak, missing, count, score, boxes, confirmed}
+let gdinoBusy = false, lastGdinoTs = 0, lastGdinoOk = 0, gdinoErrorCount = 0;
+
+function gdinoOn() { return nvidiaProxy && els.gdinoEnabled.value === "on" && !els.gdinoEnabled.disabled; }
+
+/* Frase en inglés/español -> nombre canónico usado por la inferencia de actividad */
+function canonicalObj(name) {
+  const n = String(name).toLowerCase();
+  if (/(phone|móvil|movil|celular)/.test(n)) return "móvil";
+  if (/(cup|mug|taza)/.test(n)) return "taza";
+  if (/(bottle|botella)/.test(n)) return "botella";
+  if (/(glass|copa)/.test(n)) return "copa";
+  if (/(book|libro)/.test(n)) return "libro";
+  if (/(laptop|computer|portátil|portatil|ordenador)/.test(n)) return "portátil";
+  if (/(keyboard|teclado)/.test(n)) return "teclado";
+  return n;
+}
+
+/* Acepta las distintas formas de respuesta conocidas de la API */
+function parseGdino(data, imgW, imgH) {
+  const entries = [];
+  const pushContent = (c) => {
+    if (typeof c === "string") { try { c = JSON.parse(c); } catch { return; } }
+    if (Array.isArray(c)) entries.push(...c);
+    else if (c && typeof c === "object") {
+      if (Array.isArray(c.boundingBoxes)) entries.push(...c.boundingBoxes);
+      else entries.push(c);
+    }
+  };
+  if (Array.isArray(data?.data)) for (const d of data.data) {
+    if (Array.isArray(d?.boundingBoxes)) entries.push(...d.boundingBoxes);
+  }
+  if (Array.isArray(data?.boundingBoxes)) entries.push(...data.boundingBoxes);
+  if (Array.isArray(data?.choices)) for (const ch of data.choices) pushContent(ch?.message?.content);
+
+  const out = [];
+  for (const e of entries) {
+    const phrase = e.phrase || e.label || e.class || e.name;
+    if (!phrase) continue;
+    const boxes = e.bboxes || e.boxes || (e.bbox ? [e.bbox] : []);
+    const scores = e.scores || (e.score !== undefined ? [e.score] : []);
+    boxes.forEach((b, i) => {
+      if (!Array.isArray(b) || b.length < 4) return;
+      let [x1, y1, x2, y2] = b.map(Number);
+      if (x2 <= 1.5 && y2 <= 1.5) { x1 *= imgW; y1 *= imgH; x2 *= imgW; y2 *= imgH; } // normalizadas
+      if (x2 - x1 < 2 || y2 - y1 < 2) return;
+      out.push({ phrase: String(phrase).trim(), score: Number(scores[i] ?? 0.5),
+        box: { originX: x1, originY: y1, width: x2 - x1, height: y2 - y1 } });
+    });
+  }
+  return out;
+}
+
+async function gdinoDetect() {
+  if (gdinoBusy || !running || !gdinoOn()) return;
+  const sw = els.video.videoWidth, sh = els.video.videoHeight;
+  if (!sw || !sh) return;
+  gdinoBusy = true;
+  try {
+    // frame reducido (~640px) para quedar por debajo del límite de tamaño de la API
+    const scale = Math.min(1, 640 / Math.max(sw, sh));
+    const c = document.createElement("canvas");
+    c.width = Math.round(sw * scale);
+    c.height = Math.round(sh * scale);
+    c.getContext("2d").drawImage(els.video, 0, 0, c.width, c.height);
+    const imageB64 = c.toDataURL("image/jpeg", 0.7).split(",")[1];
+
+    const res = await fetch("/api/gdino", {
+      method: "POST",
+      headers: { "content-type": "application/json", "x-nvidia-key": els.nvidiaKey.value.trim() },
+      body: JSON.stringify({ imageB64, prompt: els.gdinoPrompt.value.trim(), threshold: 0.3 }),
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data?.error || data?.detail || `HTTP ${res.status}`);
+    const dets = parseGdino(data, c.width, c.height);
+    lastGdinoOk = Date.now();
+    gdinoErrorCount = 0;
+
+    // agrupar por frase y reescalar cajas al tamaño real del vídeo
+    const seen = new Map();
+    for (const d of dets) {
+      if (/(person|persona|people|hombre|mujer|man|woman)/i.test(d.phrase)) continue; // personas: las lleva MediaPipe
+      const cur = seen.get(d.phrase) || { count: 0, score: 0, boxes: [] };
+      cur.count++;
+      cur.score = Math.max(cur.score, d.score);
+      cur.boxes.push({
+        originX: d.box.originX / scale, originY: d.box.originY / scale,
+        width: d.box.width / scale, height: d.box.height / scale,
+      });
+      seen.set(d.phrase, cur);
+    }
+    for (const [name, info] of seen) {
+      const tr = gdinoTracks.get(name) || { streak: 0, missing: 0, count: 0, score: 0, boxes: [], confirmed: false };
+      tr.streak++; tr.missing = 0;
+      tr.count = info.count; tr.score = info.score; tr.boxes = info.boxes;
+      if (!tr.confirmed && tr.streak >= 2) {
+        tr.confirmed = true;
+        addEvent("objeto", name, `detectado por NVIDIA (${Math.round(tr.score * 100)}%)`);
+      }
+      gdinoTracks.set(name, tr);
+    }
+    for (const [name, tr] of gdinoTracks) {
+      if (!seen.has(name)) {
+        tr.streak = 0; tr.missing++;
+        if (tr.missing > 3) {
+          if (tr.confirmed) addEvent("objeto", name, "ya no se ve (NVIDIA)");
+          gdinoTracks.delete(name);
+        }
+      }
+    }
+  } catch (err) {
+    gdinoErrorCount++;
+    log("NVIDIA Grounding DINO: " + err.message, true);
+    if (gdinoErrorCount >= 3) {
+      els.gdinoEnabled.value = "off";
+      log("Detector NVIDIA desactivado tras 3 errores — usando MediaPipe local.", true);
+    }
+  } finally {
+    gdinoBusy = false;
+  }
 }
 
 /* ================= Personas: heurísticas ================= */
@@ -720,7 +915,7 @@ function analyzeActivity(p, track, r) {
   }
   const anyNear = (names, maxD) => {
     for (const [name, tr] of objs) {
-      if (!names.includes(name)) continue;
+      if (!names.includes(canonicalObj(name))) continue;
       for (const box of tr.boxes) {
         const c = objNorm(box);
         for (const pt of points) if (nearDist(c, pt) < maxD) return true;
@@ -728,7 +923,7 @@ function analyzeActivity(p, track, r) {
     }
     return false;
   };
-  const hasObj = (name) => objs.some(([n]) => n === name);
+  const hasObj = (name) => objs.some(([n]) => canonicalObj(n) === name);
 
   // hablando: variación de apertura de boca
   if (track && track.jawHist.length > 8) {
@@ -1010,10 +1205,63 @@ function captureFrame() {
   return c.toDataURL("image/jpeg", 0.85).split(",")[1];
 }
 
+function localContext() {
+  const personas = [...tracks.values()].map(tr =>
+    `${tr.label}: postura=${tr.state.postura}, ánimo=${tr.state.mood}, actividad=${tr.state.actividad}`).join("; ") || "sin personas";
+  const objetos = confirmedObjects().map(([n, tr]) => `${tr.count}× ${n}`).join(", ") || "ninguno";
+  return { personas, objetos };
+}
+
+function deepAnalyze() {
+  if (els.deepEngine.value === "cosmos") return cosmosAnalyze();
+  return claudeAnalyze();
+}
+
+/* --- Motor NVIDIA Cosmos Reason --- */
+async function cosmosAnalyze() {
+  if (claudeBusy || !running) return;
+  if (!nvidiaProxy) { log("Cosmos necesita el proxy: ejecuta node server.mjs y abre http://localhost:8787.", true); return; }
+  const frame = captureFrame();
+  if (!frame) return;
+  claudeBusy = true;
+  els.btnClaude.disabled = true;
+  els.btnClaude.textContent = "🧠 Analizando…";
+  const ctx = localContext();
+  try {
+    const res = await fetch("/api/vlm", {
+      method: "POST",
+      headers: { "content-type": "application/json", "x-nvidia-key": els.nvidiaKey.value.trim() },
+      body: JSON.stringify({
+        imageB64: frame,
+        prompt:
+          `El detector local dice — personas: ${ctx.personas}. Objetos confirmados: ${ctx.objetos}.\n` +
+          "Analiza la imagen: 1) ¿Qué está pasando en la escena? 2) ¿Qué hace cada persona y qué transmite su lenguaje corporal? " +
+          "3) ¿Hay algo que el detector local haya pasado por alto o detectado mal? Responde en español, máximo 8 frases. " +
+          "No identifiques la identidad de las personas.",
+      }),
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data?.error?.message || data?.error || data?.detail || `HTTP ${res.status}`);
+    const text = data?.choices?.[0]?.message?.content || "(sin texto)";
+    const modelUsed = data.__model ? ` (${data.__model.split("/").pop()})` : "";
+    els.claudeResult.style.display = "block";
+    els.claudeResult.textContent = "⚡ " + (typeof text === "string" ? text : JSON.stringify(text));
+    addEvent("claude", "Cosmos" + modelUsed, String(text).length > 160 ? String(text).slice(0, 160) + "…" : String(text));
+    log("Análisis profundo NVIDIA completado" + modelUsed + ".");
+  } catch (err) {
+    log("Error en análisis NVIDIA: " + err.message, true);
+  } finally {
+    claudeBusy = false;
+    els.btnClaude.disabled = !running;
+    els.btnClaude.textContent = "🧠 Análisis profundo";
+  }
+}
+
+/* --- Motor Claude --- */
 async function claudeAnalyze() {
   if (claudeBusy || !running) return;
   const apiKey = els.apiKey.value.trim();
-  if (!apiKey) { log("Para el análisis profundo, introduce tu API key de Anthropic.", true); return; }
+  if (!apiKey) { log("Para el análisis profundo con Claude, introduce tu API key de Anthropic (o cambia el motor a Cosmos).", true); return; }
   const frame = captureFrame();
   if (!frame) return;
   claudeBusy = true;
@@ -1075,11 +1323,20 @@ async function claudeAnalyze() {
 /* ================= Eventos UI ================= */
 els.btnStart.addEventListener("click", start);
 els.btnStop.addEventListener("click", stop);
-els.btnClaude.addEventListener("click", claudeAnalyze);
+els.btnClaude.addEventListener("click", deepAnalyze);
 els.claudeAuto.addEventListener("change", () => {
   if (claudeTimer) { clearInterval(claudeTimer); claudeTimer = null; }
   const ms = parseInt(els.claudeAuto.value, 10);
-  if (ms > 0) { claudeTimer = setInterval(claudeAnalyze, ms); log(`Análisis profundo automático cada ${ms / 1000} s.`); }
+  if (ms > 0) { claudeTimer = setInterval(deepAnalyze, ms); log(`Análisis profundo automático cada ${ms / 1000} s.`); }
+});
+els.gdinoEnabled.addEventListener("change", () => {
+  if (els.gdinoEnabled.value === "on") {
+    gdinoTracks.clear();
+    gdinoErrorCount = 0;
+    log("Detector NVIDIA Grounding DINO activado.");
+  } else {
+    log("Detector local (MediaPipe) activado.");
+  }
 });
 window.addEventListener("resize", sizeOverlay);
 sizeOverlay();
