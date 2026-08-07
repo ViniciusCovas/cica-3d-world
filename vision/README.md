@@ -1,41 +1,39 @@
-# 👁️ Visión IA — Detección de personas, objetos, posturas y estado de ánimo
+# 👁️ Visión IA en Tiempo Real — Personas, Objetos, Posturas y Mood
 
-Aplicación web autocontenida (un solo archivo HTML) que usa la **API de Claude** para
-analizar frames de tu cámara o imágenes subidas y detectar:
+Aplicación web autocontenida (un solo archivo HTML) con **detección en tiempo real
+en el navegador** (~15-30 FPS, sin coste por frame) y un **análisis profundo
+opcional con la API de Claude**.
 
-- 🧍 **Personas** — con caja delimitadora aproximada sobre el vídeo
-- 🧘 **Postura corporal** — de pie, sentada, brazos cruzados, inclinada…
-- 🙂 **Estado de ánimo aparente** — por expresión y lenguaje corporal
-- 🏃 **Actividad** — qué está haciendo cada persona
-- 📦 **Objetos** — qué hay en la escena, cuántos y dónde
+## Dos motores
+
+| Motor | Qué hace | Dónde corre | Coste |
+|---|---|---|---|
+| **Tiempo real** (MediaPipe) | Personas con esqueleto, postura (de pie/sentada, brazos cruzados/levantados, inclinación), estado de ánimo por expresión facial, y ~80 tipos de objetos con cajas en vivo | 100% local, en tu navegador (GPU) | Gratis |
+| **Análisis profundo** (Claude) | Descripción rica del contexto: qué está pasando, interacciones, actividades | API de Anthropic | Tokens por frame |
 
 ## Cómo usarla
 
-1. Abre `vision/index.html` en tu navegador (doble clic, o sírvelo con
-   `npx serve vision` / `python3 -m http.server`). Para que funcione la cámara
-   necesitas abrirlo desde `http://localhost` o `file://` en Chrome/Edge/Firefox.
-2. Pega tu **API key de Anthropic** en Configuración (se guarda solo en tu
-   navegador). Consíguela en [platform.claude.com](https://platform.claude.com).
-3. Pulsa **Activar cámara** (o **Subir imagen…**).
-4. Pulsa **Analizar ahora**, o activa el análisis automático cada 3–30 segundos.
+1. Abre `vision/index.html` en Chrome/Edge/Firefox (doble clic o `npx serve vision`).
+   Hace falta internet la primera vez para descargar los modelos de MediaPipe (CDN).
+2. Pulsa **▶ Iniciar tiempo real** y acepta el permiso de cámara. Verás cajas,
+   esqueleto, postura y mood actualizándose en vivo, sin API key.
+3. (Opcional) Pega tu API key de Anthropic y pulsa **🧠 Análisis profundo** —
+   o actívalo automático cada 15/30/60 s — para que Claude describa la escena.
 
-## Modelos disponibles
+## Qué detecta en tiempo real
 
-| Modelo | Cuándo usarlo |
-|---|---|
-| Claude Opus 5 (por defecto) | Mejor equilibrio calidad/precio para visión |
-| Claude Fable 5 | Máxima capacidad (más caro; puede rechazar algún frame por sus clasificadores de seguridad) |
-| Claude Sonnet 5 | Más rápido y barato, muy buena visión |
-| Claude Haiku 4.5 | El más económico para análisis frecuente |
+- 🧍 **Personas** (hasta 4) con caja y esqueleto de 33 puntos
+- 🧘 **Postura**: de pie / sentada, inclinación, brazos cruzados / levantados / una mano alzada
+- 🙂 **Mood** por expresión facial (blendshapes): sonriendo, riendo, sorprendida,
+  enfadada, ceño fruncido, seria, ojos cerrados/cansancio, neutral…
+- 📦 **Objetos**: 80 clases COCO (móvil, portátil, taza, botella, silla, libro, mascotas…)
+  traducidas al español
 
 ## Límites y uso responsable
 
-- La IA **no identifica quién es una persona** (no hace reconocimiento facial);
-  describe posturas, actividades y estados de ánimo aparentes.
-- El estado de ánimo es una **estimación** basada en lo visible — no es un
-  diagnóstico ni una lectura fiable de emociones internas.
-- Usa la herramienta solo con **consentimiento** de las personas grabadas y
-  nunca para vigilancia encubierta (política de uso de Anthropic).
-- Cada análisis envía un frame a la API y consume tokens (el contador acumulado
-  aparece en el panel Registro). Para análisis continuo en tiempo real,
-  combina con un detector local (YOLO/MediaPipe) y usa Claude solo para el contexto.
+- La detección en tiempo real es **100% local** — ningún frame sale de tu equipo.
+  Solo el «Análisis profundo» envía un frame a la API de Anthropic.
+- No hay reconocimiento facial: nada identifica **quién** es una persona.
+- El mood es una estimación por expresión visible, no una lectura real de emociones.
+- Usa la herramienta solo con consentimiento de las personas grabadas y nunca
+  para vigilancia encubierta (política de uso de Anthropic).
