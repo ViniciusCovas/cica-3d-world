@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>Visión IA en Tiempo Real — Personas, Objetos, Posturas y Mood</title>
+<title>Vision AI Live — Análisis de personas y actividad en tiempo real</title>
 <style>
   :root {
     --bg: #0d1117;
@@ -17,86 +17,65 @@
     --amber: #d29922;
     --red: #f85149;
     --purple: #bc8cff;
+    --cyan: #39c5cf;
   }
   * { box-sizing: border-box; margin: 0; padding: 0; }
   body {
-    background: var(--bg);
-    color: var(--text);
+    background: var(--bg); color: var(--text);
     font-family: -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
     min-height: 100vh;
   }
   header {
-    padding: 14px 22px;
-    border-bottom: 1px solid var(--border);
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    flex-wrap: wrap;
+    padding: 14px 22px; border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
   }
   header h1 { font-size: 18px; font-weight: 600; }
   header .badge {
     font-size: 11px; color: var(--muted);
-    border: 1px solid var(--border);
-    border-radius: 20px; padding: 3px 10px;
+    border: 1px solid var(--border); border-radius: 20px; padding: 3px 10px;
   }
   #fps-badge { color: var(--green); border-color: var(--green); display: none; }
+  #session-badge { color: var(--cyan); border-color: var(--cyan); display: none; }
   #status-dot {
     width: 10px; height: 10px; border-radius: 50%;
     background: var(--muted); display: inline-block; margin-right: 6px;
   }
   .layout {
     display: grid;
-    grid-template-columns: minmax(0, 1.4fr) minmax(320px, 1fr);
-    gap: 16px;
-    padding: 16px 22px;
-    max-width: 1500px;
-    margin: 0 auto;
+    grid-template-columns: minmax(0, 1.35fr) minmax(340px, 1fr);
+    gap: 16px; padding: 16px 22px; max-width: 1560px; margin: 0 auto;
   }
-  @media (max-width: 980px) { .layout { grid-template-columns: 1fr; } }
+  @media (max-width: 1000px) { .layout { grid-template-columns: 1fr; } }
 
-  .card {
-    background: var(--panel);
-    border: 1px solid var(--border);
-    border-radius: 12px;
-    overflow: hidden;
-  }
+  .card { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; overflow: hidden; }
+  .card + .card, .stack > * + * { margin-top: 16px; }
   .card h2 {
-    font-size: 13px; font-weight: 600; letter-spacing: .4px;
-    text-transform: uppercase; color: var(--muted);
-    padding: 12px 16px; border-bottom: 1px solid var(--border);
+    font-size: 13px; font-weight: 600; letter-spacing: .4px; text-transform: uppercase;
+    color: var(--muted); padding: 12px 16px; border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; gap: 8px;
   }
+  .card h2 .right { margin-left: auto; display: flex; gap: 6px; }
   .card .body { padding: 14px 16px; }
 
   #video-wrap {
-    position: relative;
-    background: #000;
-    aspect-ratio: 4 / 3;
+    position: relative; background: #000; aspect-ratio: 4 / 3;
     display: flex; align-items: center; justify-content: center;
   }
-  #video, #overlay {
-    position: absolute; inset: 0;
-    width: 100%; height: 100%;
-  }
+  #video, #overlay { position: absolute; inset: 0; width: 100%; height: 100%; }
   #video { object-fit: contain; }
-  #video-placeholder {
-    color: var(--muted); font-size: 14px; text-align: center; padding: 20px;
-    position: relative; z-index: 1;
-  }
+  #video-placeholder { color: var(--muted); font-size: 14px; text-align: center; padding: 20px; position: relative; z-index: 1; }
   #loading-banner {
     position: absolute; top: 10px; left: 10px; z-index: 5;
-    background: rgba(13,17,23,.85); border: 1px solid var(--amber);
-    color: var(--amber); font-size: 12px; border-radius: 8px;
-    padding: 5px 12px; display: none;
+    background: rgba(13,17,23,.85); border: 1px solid var(--amber); color: var(--amber);
+    font-size: 12px; border-radius: 8px; padding: 5px 12px; display: none;
   }
   .toolbar {
-    display: flex; gap: 8px; flex-wrap: wrap;
-    padding: 12px 16px; border-top: 1px solid var(--border);
-    align-items: center;
+    display: flex; gap: 8px; flex-wrap: wrap; padding: 12px 16px;
+    border-top: 1px solid var(--border); align-items: center;
   }
   button {
-    background: var(--panel-2); color: var(--text);
-    border: 1px solid var(--border); border-radius: 8px;
-    padding: 8px 14px; font-size: 13px; cursor: pointer;
+    background: var(--panel-2); color: var(--text); border: 1px solid var(--border);
+    border-radius: 8px; padding: 8px 14px; font-size: 13px; cursor: pointer;
     transition: background .15s, border-color .15s;
   }
   button:hover:not(:disabled) { border-color: var(--accent); }
@@ -104,10 +83,10 @@
   button.primary { background: #1f6feb; border-color: #1f6feb; font-weight: 600; }
   button.primary:hover:not(:disabled) { background: #2b7bff; }
   button.danger { border-color: var(--red); color: var(--red); }
-  select, input[type="text"], input[type="password"] {
-    background: var(--panel-2); color: var(--text);
-    border: 1px solid var(--border); border-radius: 8px;
-    padding: 8px 10px; font-size: 13px;
+  button.small { padding: 4px 10px; font-size: 11px; }
+  select, input[type="text"], input[type="password"], input[type="range"] {
+    background: var(--panel-2); color: var(--text); border: 1px solid var(--border);
+    border-radius: 8px; padding: 8px 10px; font-size: 13px;
   }
   label.inline { font-size: 12px; color: var(--muted); display: flex; align-items: center; gap: 6px; }
   label.inline input[type="checkbox"] { accent-color: var(--accent); }
@@ -119,17 +98,13 @@
   .hint { font-size: 11px; color: var(--muted); margin-top: 5px; line-height: 1.4; }
   .hint a { color: var(--accent); text-decoration: none; }
 
-  #resumen {
-    font-size: 13px; line-height: 1.55; color: var(--text);
-    background: var(--panel-2); border-radius: 8px; padding: 10px 12px;
-    margin-bottom: 12px; display: none;
-  }
   .person-card {
     background: var(--panel-2); border: 1px solid var(--border);
-    border-left: 3px solid var(--accent);
-    border-radius: 8px; padding: 10px 12px; margin-bottom: 10px;
+    border-left: 3px solid var(--accent); border-radius: 8px;
+    padding: 10px 12px; margin-bottom: 10px;
   }
-  .person-card .p-title { font-weight: 600; font-size: 13px; margin-bottom: 6px; }
+  .person-card .p-title { font-weight: 600; font-size: 13px; margin-bottom: 6px; display: flex; align-items: center; gap: 6px; }
+  .person-card .p-title .sub { font-weight: 400; color: var(--muted); font-size: 11px; }
   .attr-row { display: flex; flex-wrap: wrap; gap: 6px; }
   .attr {
     font-size: 11px; border-radius: 6px; padding: 3px 8px;
@@ -139,26 +114,51 @@
   .attr.mood { border-color: var(--purple); }
   .attr.posture { border-color: var(--green); }
   .attr.activity { border-color: var(--amber); }
+  .attr.motion { border-color: var(--cyan); }
   .object-chip {
-    display: inline-block; font-size: 12px;
-    background: var(--panel-2); border: 1px solid var(--border);
-    border-radius: 16px; padding: 4px 12px; margin: 0 6px 6px 0;
+    display: inline-block; font-size: 12px; background: var(--panel-2);
+    border: 1px solid var(--border); border-radius: 16px; padding: 4px 12px; margin: 0 6px 6px 0;
   }
   .object-chip span.count { color: var(--accent); font-weight: 600; }
   .empty { color: var(--muted); font-size: 13px; padding: 6px 0; }
 
-  #log {
-    max-height: 180px; overflow-y: auto; font-size: 12px;
-    font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  /* Estadísticas */
+  .stats-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 12px; }
+  .stat-tile { background: var(--panel-2); border: 1px solid var(--border); border-radius: 8px; padding: 10px; text-align: center; }
+  .stat-tile .v { font-size: 20px; font-weight: 700; color: var(--accent); }
+  .stat-tile .l { font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: .4px; margin-top: 2px; }
+  .dist-block { margin-bottom: 10px; }
+  .dist-block .dist-title { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: .4px; margin-bottom: 6px; }
+  .bar-row { display: flex; align-items: center; gap: 8px; margin-bottom: 4px; font-size: 12px; }
+  .bar-row .name { width: 40%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .bar-row .bar { flex: 1; height: 8px; background: var(--panel-2); border-radius: 4px; overflow: hidden; }
+  .bar-row .bar > i { display: block; height: 100%; border-radius: 4px; }
+  .bar-row .pct { width: 42px; text-align: right; color: var(--muted); font-size: 11px; }
+
+  /* Timeline */
+  #timeline { max-height: 300px; overflow-y: auto; font-size: 12px; }
+  .ev { display: flex; gap: 8px; padding: 5px 0; border-bottom: 1px dashed var(--border); align-items: baseline; }
+  .ev .t { color: var(--accent); font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 11px; white-space: nowrap; }
+  .ev .tag {
+    font-size: 10px; border-radius: 4px; padding: 1px 6px; white-space: nowrap;
+    border: 1px solid var(--border); color: var(--muted);
   }
-  #log .entry { padding: 6px 0; border-bottom: 1px dashed var(--border); color: var(--muted); }
+  .ev.mood .tag { border-color: var(--purple); color: var(--purple); }
+  .ev.postura .tag { border-color: var(--green); color: var(--green); }
+  .ev.actividad .tag { border-color: var(--amber); color: var(--amber); }
+  .ev.persona .tag { border-color: var(--accent); color: var(--accent); }
+  .ev.objeto .tag { border-color: var(--cyan); color: var(--cyan); }
+  .ev.claude .tag { border-color: var(--red); color: var(--red); }
+  .ev .d { color: var(--text); }
+
+  #log { max-height: 140px; overflow-y: auto; font-size: 12px; font-family: ui-monospace, Menlo, Consolas, monospace; }
+  #log .entry { padding: 5px 0; border-bottom: 1px dashed var(--border); color: var(--muted); }
   #log .entry .t { color: var(--accent); margin-right: 8px; }
   #log .entry.error { color: var(--red); }
   #usage { font-size: 11px; color: var(--muted); padding-top: 8px; }
-
   #claude-result {
-    font-size: 13px; line-height: 1.5; background: var(--panel-2);
-    border-radius: 8px; padding: 10px 12px; display: none; white-space: pre-wrap;
+    font-size: 13px; line-height: 1.5; background: var(--panel-2); border-radius: 8px;
+    padding: 10px 12px; display: none; white-space: pre-wrap; margin-top: 12px;
   }
   details.adv { margin-top: 10px; }
   details.adv summary { font-size: 12px; color: var(--muted); cursor: pointer; }
@@ -167,46 +167,67 @@
 <body>
 
 <header>
-  <h1>👁️ Visión IA en Tiempo Real</h1>
-  <span class="badge">personas · objetos · posturas · mood</span>
+  <h1>👁️ Vision AI Live</h1>
+  <span class="badge">personas · posturas · mood · actividad · objetos · registro</span>
   <span class="badge" id="fps-badge">0 FPS</span>
+  <span class="badge" id="session-badge">00:00</span>
   <span style="flex:1"></span>
   <span style="font-size:12px;color:var(--muted)"><span id="status-dot"></span><span id="status-text">Sin iniciar</span></span>
 </header>
 
 <div class="layout">
   <!-- Columna izquierda -->
-  <div>
+  <div class="stack">
     <div class="card">
       <div id="video-wrap">
         <video id="video" autoplay playsinline muted></video>
         <canvas id="overlay"></canvas>
-        <div id="video-placeholder">📷 Pulsa «Iniciar tiempo real» para encender la cámara<br/><span style="font-size:12px">(la primera vez tarda unos segundos en descargar los modelos de IA)</span></div>
+        <div id="video-placeholder">📷 Pulsa «Iniciar sesión» para encender la cámara<br/><span style="font-size:12px">(la primera vez tarda unos segundos en descargar los modelos de IA)</span></div>
         <div id="loading-banner">⏳ Cargando modelos de IA…</div>
       </div>
       <div class="toolbar">
-        <button id="btn-start" class="primary">▶ Iniciar tiempo real</button>
+        <button id="btn-start" class="primary">▶ Iniciar sesión</button>
         <button id="btn-stop" class="danger" disabled>■ Detener</button>
         <label class="inline"><input type="checkbox" id="chk-skeleton" checked /> Esqueleto</label>
         <label class="inline"><input type="checkbox" id="chk-objects" checked /> Objetos</label>
+        <label class="inline">Sensibilidad objetos:
+          <select id="obj-threshold">
+            <option value="0.5">normal</option>
+            <option value="0.62" selected>estricta (menos falsos)</option>
+            <option value="0.75">muy estricta</option>
+          </select>
+        </label>
         <span style="flex:1"></span>
-        <button id="btn-claude" disabled>🧠 Análisis profundo (Claude)</button>
+        <button id="btn-claude" disabled>🧠 Análisis profundo</button>
       </div>
     </div>
 
-    <div class="card" style="margin-top:16px">
+    <div class="card">
+      <h2>📊 Estadísticas de la sesión</h2>
+      <div class="body">
+        <div class="stats-grid">
+          <div class="stat-tile"><div class="v" id="st-time">0s</div><div class="l">Duración</div></div>
+          <div class="stat-tile"><div class="v" id="st-people">0</div><div class="l">Personas vistas</div></div>
+          <div class="stat-tile"><div class="v" id="st-events">0</div><div class="l">Eventos</div></div>
+        </div>
+        <div class="dist-block"><div class="dist-title">🙂 Tiempo por estado de ánimo</div><div id="dist-mood"><div class="empty">—</div></div></div>
+        <div class="dist-block"><div class="dist-title">🧘 Tiempo por postura</div><div id="dist-posture"><div class="empty">—</div></div></div>
+        <div class="dist-block"><div class="dist-title">🏃 Tiempo por actividad</div><div id="dist-activity"><div class="empty">—</div></div></div>
+      </div>
+    </div>
+
+    <div class="card">
       <h2>🧠 Análisis profundo con Claude (opcional)</h2>
       <div class="body">
         <div class="config-grid">
           <div class="field full">
             <label for="api-key">API key de Anthropic (solo para el análisis profundo)</label>
             <input type="password" id="api-key" placeholder="sk-ant-..." autocomplete="off" />
-            <div class="hint">La detección en tiempo real funciona <b>sin API key</b> (modelos locales en tu navegador).
-              La key solo hace falta para el botón «Análisis profundo», que envía un frame a Claude para una
-              descripción rica del contexto. Se guarda solo en tu navegador.</div>
+            <div class="hint">El tiempo real funciona <b>sin API key</b> (modelos locales). La key solo se usa
+              para el análisis contextual con Claude y se guarda únicamente en tu navegador.</div>
           </div>
           <div class="field">
-            <label for="model">Modelo de Claude</label>
+            <label for="model">Modelo</label>
             <select id="model">
               <option value="claude-opus-5" selected>Claude Opus 5 (recomendado)</option>
               <option value="claude-fable-5">Claude Fable 5 (máxima capacidad)</option>
@@ -215,7 +236,7 @@
             </select>
           </div>
           <div class="field">
-            <label for="claude-auto">Análisis profundo automático</label>
+            <label for="claude-auto">Automático</label>
             <select id="claude-auto">
               <option value="0" selected>Desactivado</option>
               <option value="15000">cada 15 s</option>
@@ -224,14 +245,14 @@
             </select>
           </div>
         </div>
-        <div id="claude-result" style="margin-top:12px"></div>
+        <div id="claude-result"></div>
         <details class="adv">
-          <summary>Notas de privacidad y uso</summary>
+          <summary>Privacidad y uso responsable</summary>
           <div class="hint" style="margin-top:6px">
-            La detección en tiempo real se ejecuta <b>100% en tu ordenador</b> — ningún frame sale del navegador.
-            Solo el «Análisis profundo» envía un frame a la API de Anthropic. La IA no identifica quién es una
-            persona (no hay reconocimiento facial) y el estado de ánimo es una estimación por expresión visible.
-            Usa la herramienta solo con consentimiento de las personas grabadas.
+            La detección en tiempo real corre 100% en tu navegador; ningún frame sale de tu equipo.
+            Solo el análisis profundo envía un frame a la API de Anthropic. No hay reconocimiento
+            facial: nada identifica quién es una persona. El mood es una estimación por expresión
+            visible. Usa la herramienta solo con consentimiento de las personas grabadas.
           </div>
         </details>
       </div>
@@ -239,28 +260,30 @@
   </div>
 
   <!-- Columna derecha -->
-  <div>
+  <div class="stack">
     <div class="card">
       <h2>🧍 Personas (en vivo)</h2>
-      <div class="body">
-        <div id="resumen"></div>
-        <div id="personas"><div class="empty">Inicia el tiempo real para ver detecciones.</div></div>
-      </div>
+      <div class="body"><div id="personas"><div class="empty">Inicia la sesión para ver detecciones.</div></div></div>
     </div>
 
-    <div class="card" style="margin-top:16px">
-      <h2>📦 Objetos (en vivo)</h2>
-      <div class="body">
-        <div id="objetos"><div class="empty">Inicia el tiempo real para ver detecciones.</div></div>
-      </div>
+    <div class="card">
+      <h2>📦 Objetos confirmados</h2>
+      <div class="body"><div id="objetos"><div class="empty">Inicia la sesión para ver detecciones.</div></div></div>
     </div>
 
-    <div class="card" style="margin-top:16px">
-      <h2>📜 Registro</h2>
-      <div class="body">
-        <div id="log"></div>
-        <div id="usage"></div>
-      </div>
+    <div class="card">
+      <h2>🕒 Línea de tiempo
+        <span class="right">
+          <button class="small" id="btn-export-json">Exportar JSON</button>
+          <button class="small" id="btn-export-csv">Exportar CSV</button>
+        </span>
+      </h2>
+      <div class="body"><div id="timeline"><div class="empty">Los eventos de la sesión aparecerán aquí.</div></div></div>
+    </div>
+
+    <div class="card">
+      <h2>📜 Registro técnico</h2>
+      <div class="body"><div id="log"></div><div id="usage"></div></div>
     </div>
   </div>
 </div>
@@ -268,29 +291,27 @@
 <script type="module">
 "use strict";
 import {
-  FilesetResolver,
-  PoseLandmarker,
-  FaceLandmarker,
-  ObjectDetector,
+  FilesetResolver, PoseLandmarker, FaceLandmarker, ObjectDetector,
 } from "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14";
 
-/* ---------- Referencias UI ---------- */
+/* ================= UI refs ================= */
 const $ = (id) => document.getElementById(id);
 const els = {
   video: $("video"), overlay: $("overlay"), placeholder: $("video-placeholder"),
   loading: $("loading-banner"), btnStart: $("btn-start"), btnStop: $("btn-stop"),
   btnClaude: $("btn-claude"), chkSkeleton: $("chk-skeleton"), chkObjects: $("chk-objects"),
+  objThreshold: $("obj-threshold"),
   apiKey: $("api-key"), model: $("model"), claudeAuto: $("claude-auto"),
-  resumen: $("resumen"), personas: $("personas"), objetos: $("objetos"),
-  log: $("log"), usage: $("usage"), fps: $("fps-badge"),
-  statusDot: $("status-dot"), statusText: $("status-text"),
-  claudeResult: $("claude-result"),
+  personas: $("personas"), objetos: $("objetos"), timeline: $("timeline"),
+  log: $("log"), usage: $("usage"), fps: $("fps-badge"), session: $("session-badge"),
+  statusDot: $("status-dot"), statusText: $("status-text"), claudeResult: $("claude-result"),
+  stTime: $("st-time"), stPeople: $("st-people"), stEvents: $("st-events"),
+  distMood: $("dist-mood"), distPosture: $("dist-posture"), distActivity: $("dist-activity"),
+  btnExportJson: $("btn-export-json"), btnExportCsv: $("btn-export-csv"),
 };
 
 els.apiKey.value = localStorage.getItem("anthropic_api_key") || "";
-els.apiKey.addEventListener("change", () => {
-  localStorage.setItem("anthropic_api_key", els.apiKey.value.trim());
-});
+els.apiKey.addEventListener("change", () => localStorage.setItem("anthropic_api_key", els.apiKey.value.trim()));
 
 function setStatus(text, color) {
   els.statusText.textContent = text;
@@ -301,14 +322,109 @@ function log(msg, isError) {
   e.className = "entry" + (isError ? " error" : "");
   e.innerHTML = `<span class="t">${new Date().toLocaleTimeString()}</span>` + msg;
   els.log.prepend(e);
-  while (els.log.children.length > 50) els.log.lastChild.remove();
+  while (els.log.children.length > 40) els.log.lastChild.remove();
 }
 function escapeHtml(s) {
   return String(s ?? "").replace(/[&<>"']/g, c =>
     ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 }
 
-/* ---------- Modelos locales (MediaPipe) ---------- */
+/* ================= Registro de sesión (eventos + stats) ================= */
+const session = {
+  startedAt: null,
+  events: [],            // {t(ms desde inicio), hora, tipo, sujeto, detalle}
+  peopleSeen: 0,
+  moodTime: new Map(),   // mood -> ms acumulados
+  postureTime: new Map(),
+  activityTime: new Map(),
+};
+
+function addEvent(tipo, sujeto, detalle) {
+  if (!session.startedAt) return;
+  const now = Date.now();
+  const ev = {
+    t: now - session.startedAt,
+    hora: new Date(now).toLocaleTimeString(),
+    tipo, sujeto, detalle,
+  };
+  session.events.push(ev);
+  const div = document.createElement("div");
+  div.className = "ev " + tipo;
+  div.innerHTML = `<span class="t">${ev.hora}</span><span class="tag">${tipo}</span>` +
+    `<span class="d"><b>${escapeHtml(sujeto)}</b> ${escapeHtml(detalle)}</span>`;
+  if (els.timeline.firstChild?.classList?.contains("empty")) els.timeline.innerHTML = "";
+  els.timeline.prepend(div);
+  while (els.timeline.children.length > 200) els.timeline.lastChild.remove();
+  els.stEvents.textContent = session.events.length;
+}
+
+function addTime(map, key, dt) {
+  if (!key) return;
+  map.set(key, (map.get(key) || 0) + dt);
+}
+
+function fmtDur(ms) {
+  const s = Math.floor(ms / 1000);
+  if (s < 60) return s + "s";
+  const m = Math.floor(s / 60);
+  return `${m}m ${s % 60}s`;
+}
+
+const BAR_COLORS = ["#58a6ff", "#bc8cff", "#3fb950", "#d29922", "#39c5cf", "#f85149"];
+function renderDist(el, map) {
+  const total = [...map.values()].reduce((a, b) => a + b, 0);
+  if (!total) { el.innerHTML = '<div class="empty">—</div>'; return; }
+  el.innerHTML = [...map.entries()]
+    .sort((a, b) => b[1] - a[1]).slice(0, 6)
+    .map(([k, v], i) => {
+      const pct = Math.round(v * 100 / total);
+      return `<div class="bar-row"><span class="name">${escapeHtml(k)}</span>` +
+        `<span class="bar"><i style="width:${pct}%;background:${BAR_COLORS[i % BAR_COLORS.length]}"></i></span>` +
+        `<span class="pct">${pct}%</span></div>`;
+    }).join("");
+}
+
+function renderStats() {
+  if (!session.startedAt) return;
+  const dur = Date.now() - session.startedAt;
+  els.stTime.textContent = fmtDur(dur);
+  els.session.textContent = new Date(dur).toISOString().substr(14, 5);
+  els.stPeople.textContent = session.peopleSeen;
+  renderDist(els.distMood, session.moodTime);
+  renderDist(els.distPosture, session.postureTime);
+  renderDist(els.distActivity, session.activityTime);
+}
+
+/* Exportación */
+function download(filename, text, mime) {
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([text], { type: mime }));
+  a.download = filename;
+  a.click();
+  URL.revokeObjectURL(a.href);
+}
+els.btnExportJson.addEventListener("click", () => {
+  const data = {
+    inicio: session.startedAt ? new Date(session.startedAt).toISOString() : null,
+    duracion_ms: session.startedAt ? Date.now() - session.startedAt : 0,
+    personas_vistas: session.peopleSeen,
+    tiempo_por_mood: Object.fromEntries(session.moodTime),
+    tiempo_por_postura: Object.fromEntries(session.postureTime),
+    tiempo_por_actividad: Object.fromEntries(session.activityTime),
+    eventos: session.events,
+  };
+  download(`vision-sesion-${Date.now()}.json`, JSON.stringify(data, null, 2), "application/json");
+  log("Sesión exportada a JSON.");
+});
+els.btnExportCsv.addEventListener("click", () => {
+  const rows = [["hora", "t_ms", "tipo", "sujeto", "detalle"]];
+  for (const e of session.events) rows.push([e.hora, e.t, e.tipo, e.sujeto, e.detalle]);
+  const csv = rows.map(r => r.map(c => `"${String(c).replace(/"/g, '""')}"`).join(",")).join("\n");
+  download(`vision-eventos-${Date.now()}.csv`, csv, "text/csv");
+  log("Eventos exportados a CSV.");
+});
+
+/* ================= Modelos locales ================= */
 let poseLandmarker = null, faceLandmarker = null, objectDetector = null;
 let modelsReady = false;
 
@@ -321,44 +437,27 @@ async function loadModels() {
   const base = "https://storage.googleapis.com/mediapipe-models";
   [poseLandmarker, faceLandmarker, objectDetector] = await Promise.all([
     PoseLandmarker.createFromOptions(wasm, {
-      baseOptions: {
-        modelAssetPath: `${base}/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task`,
-        delegate: "GPU",
-      },
-      runningMode: "VIDEO",
-      numPoses: 4,
+      baseOptions: { modelAssetPath: `${base}/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task`, delegate: "GPU" },
+      runningMode: "VIDEO", numPoses: 4,
     }),
     FaceLandmarker.createFromOptions(wasm, {
-      baseOptions: {
-        modelAssetPath: `${base}/face_landmarker/face_landmarker/float16/1/face_landmarker.task`,
-        delegate: "GPU",
-      },
-      runningMode: "VIDEO",
-      numFaces: 4,
-      outputFaceBlendshapes: true,
+      baseOptions: { modelAssetPath: `${base}/face_landmarker/face_landmarker/float16/1/face_landmarker.task`, delegate: "GPU" },
+      runningMode: "VIDEO", numFaces: 4, outputFaceBlendshapes: true,
     }),
     ObjectDetector.createFromOptions(wasm, {
-      baseOptions: {
-        modelAssetPath: `${base}/object_detector/efficientdet_lite0/float16/1/efficientdet_lite0.tflite`,
-        delegate: "GPU",
-      },
-      runningMode: "VIDEO",
-      scoreThreshold: 0.45,
-      maxResults: 12,
+      baseOptions: { modelAssetPath: `${base}/object_detector/efficientdet_lite0/float16/1/efficientdet_lite0.tflite`, delegate: "GPU" },
+      runningMode: "VIDEO", scoreThreshold: 0.45, maxResults: 12,
     }),
   ]);
   modelsReady = true;
   els.loading.style.display = "none";
-  log("Modelos de IA cargados (pose + cara + objetos).");
+  log("Modelos cargados (pose + cara + objetos).");
 }
 
-/* ---------- Cámara y bucle en tiempo real ---------- */
-let stream = null;
-let running = false;
-let lastVideoTime = -1;
-let lastObjectTs = 0;
-let lastPanelTs = 0;
-let objectResults = [];
+/* ================= Cámara y bucle ================= */
+let stream = null, running = false, lastVideoTime = -1;
+let lastObjectTs = 0, lastPanelTs = 0, lastStatsTs = 0, lastTickTs = 0;
+let rawObjects = [];
 let frameCount = 0, fpsWindowStart = performance.now();
 
 async function start() {
@@ -375,9 +474,17 @@ async function start() {
     els.btnStop.disabled = false;
     els.btnClaude.disabled = false;
     els.fps.style.display = "";
+    els.session.style.display = "";
     running = true;
-    setStatus("Tiempo real activo", "var(--green)");
-    log("Detección en tiempo real iniciada.");
+    session.startedAt = Date.now();
+    session.events.length = 0;
+    session.peopleSeen = 0;
+    session.moodTime.clear(); session.postureTime.clear(); session.activityTime.clear();
+    els.timeline.innerHTML = '<div class="empty">Los eventos de la sesión aparecerán aquí.</div>';
+    lastTickTs = performance.now();
+    setStatus("Sesión activa", "var(--green)");
+    log("Sesión de detección iniciada.");
+    addEvent("persona", "Sistema", "sesión iniciada");
     requestAnimationFrame(loop);
   } catch (err) {
     log("Error al iniciar: " + err.message, true);
@@ -398,8 +505,9 @@ function stop() {
   els.btnClaude.disabled = true;
   els.fps.style.display = "none";
   clearOverlay();
-  setStatus("Detenido", "var(--muted)");
-  log("Detección detenida.");
+  addEvent("persona", "Sistema", "sesión detenida");
+  setStatus("Detenido — puedes exportar la sesión", "var(--muted)");
+  log("Sesión detenida.");
 }
 
 function loop() {
@@ -409,27 +517,27 @@ function loop() {
 
   if (video.readyState >= 2 && video.currentTime !== lastVideoTime) {
     lastVideoTime = video.currentTime;
+    const dt = Math.min(200, now - lastTickTs);
+    lastTickTs = now;
 
     let poseRes = null, faceRes = null;
     try {
       poseRes = poseLandmarker.detectForVideo(video, now);
       faceRes = faceLandmarker.detectForVideo(video, now);
-      if (els.chkObjects.checked && now - lastObjectTs > 250) {
+      if (now - lastObjectTs > 250) {
         lastObjectTs = now;
         const or = objectDetector.detectForVideo(video, now);
-        objectResults = or?.detections || [];
+        rawObjects = or?.detections || [];
+        updateObjectTracks(rawObjects, now);
       }
-    } catch (err) {
-      log("Error de inferencia: " + err.message, true);
-    }
+    } catch (err) { log("Error de inferencia: " + err.message, true); }
 
-    const people = buildPeople(poseRes, faceRes);
-    draw(people, objectResults);
+    const people = buildPeople(poseRes, faceRes, now);
+    updatePersonTracks(people, now, dt);
+    draw(people, now);
 
-    if (now - lastPanelTs > 500) {
-      lastPanelTs = now;
-      renderPanels(people, objectResults);
-    }
+    if (now - lastPanelTs > 500) { lastPanelTs = now; renderPanels(people); }
+    if (now - lastStatsTs > 2000) { lastStatsTs = now; renderStats(); }
 
     frameCount++;
     if (now - fpsWindowStart > 1000) {
@@ -440,135 +548,12 @@ function loop() {
   requestAnimationFrame(loop);
 }
 
-/* ---------- Heurísticas: postura y mood ---------- */
-/* Índices de landmarks de pose: 0 nariz, 11/12 hombros, 13/14 codos,
-   15/16 muñecas, 23/24 caderas, 25/26 rodillas, 27/28 tobillos */
-function analyzePosture(lm) {
-  const vis = (i) => lm[i] && (lm[i].visibility === undefined || lm[i].visibility > 0.5);
-  const mid = (a, b) => ({ x: (lm[a].x + lm[b].x) / 2, y: (lm[a].y + lm[b].y) / 2 });
-  const parts = [];
+/* ================= Objetos: suavizado temporal contra falsos positivos ================= */
+/* Un objeto solo se "confirma" si aparece en varias pasadas seguidas con confianza alta. */
+const objectTracks = new Map(); // nombre -> {streak, missing, count, score, boxes:[]}
 
-  if (!vis(11) || !vis(12)) return "parcialmente visible";
-  const shoulders = mid(11, 12);
-  const hipsVis = vis(23) && vis(24);
-  const kneesVis = vis(25) && vis(26);
-
-  if (hipsVis) {
-    const hips = mid(23, 24);
-    const torso = Math.abs(hips.y - shoulders.y) || 0.001;
-
-    if (kneesVis) {
-      const knees = mid(25, 26);
-      const hipKnee = Math.abs(knees.y - hips.y);
-      parts.push(hipKnee < torso * 0.55 ? "sentada" : "de pie");
-    } else {
-      parts.push("sentada o medio cuerpo visible");
-    }
-    const lean = shoulders.x - hips.x;
-    if (Math.abs(lean) > 0.06) parts.push(lean > 0 ? "inclinada a la izquierda" : "inclinada a la derecha");
-  } else {
-    parts.push("solo torso/cara visible");
-  }
-
-  const wristsVis = vis(15) && vis(16);
-  if (wristsVis) {
-    const above = (lm[15].y < lm[11].y - 0.03) && (lm[16].y < lm[12].y - 0.03);
-    const oneAbove = (lm[15].y < lm[11].y - 0.03) || (lm[16].y < lm[12].y - 0.03);
-    const crossed = Math.abs(lm[15].x - lm[14].x) < 0.09 && Math.abs(lm[16].x - lm[13].x) < 0.09
-      && lm[15].y > lm[11].y && lm[16].y > lm[12].y;
-    if (above) parts.push("brazos levantados");
-    else if (crossed) parts.push("brazos cruzados");
-    else if (oneAbove) parts.push("una mano levantada");
-  }
-  return parts.join(", ");
-}
-
-function bs(cats, name) {
-  const c = cats.find(x => x.categoryName === name);
-  return c ? c.score : 0;
-}
-function analyzeMood(blendshapes) {
-  if (!blendshapes || !blendshapes.categories) return { mood: "sin cara visible", emoji: "❔" };
-  const c = blendshapes.categories;
-  const smile = (bs(c, "mouthSmileLeft") + bs(c, "mouthSmileRight")) / 2;
-  const frownBrow = (bs(c, "browDownLeft") + bs(c, "browDownRight")) / 2;
-  const browUp = bs(c, "browInnerUp");
-  const jawOpen = bs(c, "jawOpen");
-  const mouthFrown = (bs(c, "mouthFrownLeft") + bs(c, "mouthFrownRight")) / 2;
-  const eyesClosed = (bs(c, "eyeBlinkLeft") + bs(c, "eyeBlinkRight")) / 2;
-  const squint = (bs(c, "eyeSquintLeft") + bs(c, "eyeSquintRight")) / 2;
-
-  if (eyesClosed > 0.65) return { mood: "ojos cerrados / cansancio", emoji: "😴" };
-  if (smile > 0.45 && jawOpen > 0.35) return { mood: "risa / muy contenta", emoji: "😄" };
-  if (smile > 0.35) return { mood: "contenta / sonriendo", emoji: "😊" };
-  if (jawOpen > 0.5 && browUp > 0.25) return { mood: "sorprendida", emoji: "😲" };
-  if (frownBrow > 0.4 && mouthFrown > 0.25) return { mood: "molesta / enfadada", emoji: "😠" };
-  if (frownBrow > 0.45) return { mood: "ceño fruncido / concentrada", emoji: "🧐" };
-  if (mouthFrown > 0.35) return { mood: "seria / apagada", emoji: "😔" };
-  if (browUp > 0.4) return { mood: "atenta / expectante", emoji: "🙄" };
-  if (squint > 0.4) return { mood: "entrecerrando los ojos", emoji: "😑" };
-  return { mood: "neutral / tranquila", emoji: "😐" };
-}
-
-/* Une poses y caras por cercanía de la nariz */
-function buildPeople(poseRes, faceRes) {
-  const people = [];
-  const poses = poseRes?.landmarks || [];
-  const faces = faceRes?.faceLandmarks || [];
-  const faceBlend = faceRes?.faceBlendshapes || [];
-  const usedFaces = new Set();
-
-  poses.forEach((lm, i) => {
-    // bbox a partir de los landmarks visibles
-    let minX = 1, minY = 1, maxX = 0, maxY = 0;
-    for (const p of lm) {
-      if (p.visibility !== undefined && p.visibility < 0.4) continue;
-      minX = Math.min(minX, p.x); minY = Math.min(minY, p.y);
-      maxX = Math.max(maxX, p.x); maxY = Math.max(maxY, p.y);
-    }
-    // cara más cercana a la nariz de la pose
-    let best = -1, bestD = 0.18;
-    faces.forEach((f, j) => {
-      if (usedFaces.has(j)) return;
-      const d = Math.hypot(f[1].x - lm[0].x, f[1].y - lm[0].y);
-      if (d < bestD) { bestD = d; best = j; }
-    });
-    let moodInfo = { mood: "cara no visible", emoji: "❔" };
-    if (best >= 0) { usedFaces.add(best); moodInfo = analyzeMood(faceBlend[best]); }
-
-    people.push({
-      etiqueta: `Persona ${i + 1}`,
-      bbox: { x: minX, y: minY, w: maxX - minX, h: maxY - minY },
-      postura: analyzePosture(lm),
-      ...moodInfo,
-      landmarks: lm,
-    });
-  });
-
-  // caras sin pose asociada (p. ej. solo se ve la cabeza)
-  faces.forEach((f, j) => {
-    if (usedFaces.has(j)) return;
-    let minX = 1, minY = 1, maxX = 0, maxY = 0;
-    for (const p of f) {
-      minX = Math.min(minX, p.x); minY = Math.min(minY, p.y);
-      maxX = Math.max(maxX, p.x); maxY = Math.max(maxY, p.y);
-    }
-    const moodInfo = analyzeMood(faceBlend[j]);
-    people.push({
-      etiqueta: `Persona ${people.length + 1}`,
-      bbox: { x: minX, y: minY, w: maxX - minX, h: maxY - minY },
-      postura: "solo cara visible",
-      ...moodInfo,
-      landmarks: null,
-    });
-  });
-
-  return people;
-}
-
-/* ---------- Traducción de objetos COCO ---------- */
 const COCO_ES = {
-  person: null, // las personas ya se muestran aparte
+  person: null,
   bicycle: "bicicleta", car: "coche", motorcycle: "moto", airplane: "avión", bus: "autobús",
   train: "tren", truck: "camión", boat: "barco", "traffic light": "semáforo",
   "fire hydrant": "boca de incendios", "stop sign": "señal de stop", "parking meter": "parquímetro",
@@ -588,19 +573,317 @@ const COCO_ES = {
   refrigerator: "nevera", book: "libro", clock: "reloj", vase: "jarrón", scissors: "tijeras",
   "teddy bear": "peluche", "hair drier": "secador", toothbrush: "cepillo de dientes",
 };
-function objName(det) {
-  const cat = det.categories?.[0];
-  const name = cat?.categoryName || "objeto";
-  const es = COCO_ES[name];
-  return es === null ? null : (es || name);
+/* Clases propensas a falsos positivos en interiores: exigen más confianza y racha */
+const STRICT_CLASSES = new Set(["tie", "frisbee", "kite", "surfboard", "skis", "snowboard",
+  "baseball bat", "baseball glove", "sports ball", "parking meter", "stop sign", "traffic light"]);
+
+function objName(catName) {
+  const es = COCO_ES[catName];
+  return es === null ? null : (es || catName);
 }
 
-/* ---------- Dibujo del overlay ---------- */
+function updateObjectTracks(detections, now) {
+  const thr = parseFloat(els.objThreshold.value);
+  const seen = new Map(); // nombre -> {count, score, boxes}
+  for (const det of detections) {
+    const cat = det.categories?.[0];
+    if (!cat) continue;
+    const name = objName(cat.categoryName);
+    if (!name) continue;
+    const need = STRICT_CLASSES.has(cat.categoryName) ? Math.max(thr, 0.7) : thr;
+    if (cat.score < need) continue;
+    const cur = seen.get(name) || { count: 0, score: 0, boxes: [], catName: cat.categoryName };
+    cur.count++;
+    cur.score = Math.max(cur.score, cat.score);
+    cur.boxes.push(det.boundingBox);
+    seen.set(name, cur);
+  }
+  // actualizar rachas
+  for (const [name, info] of seen) {
+    const tr = objectTracks.get(name) || { streak: 0, missing: 0, count: 0, score: 0, boxes: [], confirmed: false, strict: STRICT_CLASSES.has(info.catName) };
+    tr.streak++;
+    tr.missing = 0;
+    tr.count = info.count;
+    tr.score = info.score;
+    tr.boxes = info.boxes;
+    const needStreak = tr.strict ? 8 : 4; // ~1-2 s seguidas
+    if (!tr.confirmed && tr.streak >= needStreak) {
+      tr.confirmed = true;
+      addEvent("objeto", name, `detectado (${Math.round(tr.score * 100)}% confianza)`);
+    }
+    objectTracks.set(name, tr);
+  }
+  for (const [name, tr] of objectTracks) {
+    if (!seen.has(name)) {
+      tr.streak = 0;
+      tr.missing++;
+      if (tr.missing > 10) { // ~2.5 s sin verse
+        if (tr.confirmed) addEvent("objeto", name, "ya no se ve");
+        objectTracks.delete(name);
+      }
+    }
+  }
+}
+
+function confirmedObjects() {
+  return [...objectTracks.entries()].filter(([, tr]) => tr.confirmed);
+}
+
+/* ================= Personas: heurísticas ================= */
+function bs(cats, name) {
+  const c = cats.find(x => x.categoryName === name);
+  return c ? c.score : 0;
+}
+function analyzeMood(blendshapes) {
+  if (!blendshapes || !blendshapes.categories) return { mood: "cara no visible", emoji: "❔", smile: 0, jawOpen: 0 };
+  const c = blendshapes.categories;
+  const smile = (bs(c, "mouthSmileLeft") + bs(c, "mouthSmileRight")) / 2;
+  const frownBrow = (bs(c, "browDownLeft") + bs(c, "browDownRight")) / 2;
+  const browUp = bs(c, "browInnerUp");
+  const jawOpen = bs(c, "jawOpen");
+  const mouthFrown = (bs(c, "mouthFrownLeft") + bs(c, "mouthFrownRight")) / 2;
+  const eyesClosed = (bs(c, "eyeBlinkLeft") + bs(c, "eyeBlinkRight")) / 2;
+
+  let mood, emoji;
+  if (eyesClosed > 0.65) { mood = "ojos cerrados / cansancio"; emoji = "😴"; }
+  else if (smile > 0.45 && jawOpen > 0.35) { mood = "risa"; emoji = "😄"; }
+  else if (smile > 0.32) { mood = "contenta / sonriendo"; emoji = "😊"; }
+  else if (jawOpen > 0.5 && browUp > 0.25) { mood = "sorprendida"; emoji = "😲"; }
+  else if (frownBrow > 0.4 && mouthFrown > 0.25) { mood = "molesta / enfadada"; emoji = "😠"; }
+  else if (frownBrow > 0.45) { mood = "concentrada / ceño fruncido"; emoji = "🧐"; }
+  else if (mouthFrown > 0.35) { mood = "seria / apagada"; emoji = "😔"; }
+  else { mood = "neutral / tranquila"; emoji = "😐"; }
+  return { mood, emoji, smile, jawOpen };
+}
+
+function analyzePosture(lm) {
+  const vis = (i) => lm[i] && (lm[i].visibility === undefined || lm[i].visibility > 0.5);
+  const mid = (a, b) => ({ x: (lm[a].x + lm[b].x) / 2, y: (lm[a].y + lm[b].y) / 2 });
+  const parts = [];
+  if (!vis(11) || !vis(12)) return "parcialmente visible";
+  const shoulders = mid(11, 12);
+  const hipsVis = vis(23) && vis(24);
+  const kneesVis = vis(25) && vis(26);
+  if (hipsVis) {
+    const hips = mid(23, 24);
+    const torso = Math.abs(hips.y - shoulders.y) || 0.001;
+    if (kneesVis) {
+      const knees = mid(25, 26);
+      parts.push(Math.abs(knees.y - hips.y) < torso * 0.55 ? "sentada" : "de pie");
+    } else parts.push("sentada o medio cuerpo");
+    const lean = shoulders.x - hips.x;
+    if (Math.abs(lean) > 0.06) parts.push(lean > 0 ? "inclinada a un lado" : "inclinada al otro lado");
+  } else parts.push("solo torso visible");
+
+  if (vis(15) && vis(16)) {
+    const above = (lm[15].y < lm[11].y - 0.03) && (lm[16].y < lm[12].y - 0.03);
+    const oneAbove = (lm[15].y < lm[11].y - 0.03) || (lm[16].y < lm[12].y - 0.03);
+    const crossed = Math.abs(lm[15].x - lm[14].x) < 0.09 && Math.abs(lm[16].x - lm[13].x) < 0.09
+      && lm[15].y > lm[11].y && lm[16].y > lm[12].y;
+    if (above) parts.push("brazos levantados");
+    else if (crossed) parts.push("brazos cruzados");
+    else if (oneAbove) parts.push("una mano levantada");
+  }
+  return parts.join(", ");
+}
+
+function analyzeOrientation(lm) {
+  const v = (i) => lm[i]?.visibility ?? 1;
+  const leftEar = v(7), rightEar = v(8);
+  if (leftEar > 0.6 && rightEar > 0.6) return "de frente";
+  if (leftEar > 0.6) return "girada a un lado";
+  if (rightEar > 0.6) return "girada al otro lado";
+  return "de espaldas o sin cara";
+}
+
+function analyzeDistance(bboxH) {
+  if (bboxH > 0.85) return "muy cerca";
+  if (bboxH > 0.5) return "cerca";
+  if (bboxH > 0.25) return "distancia media";
+  return "lejos";
+}
+
+/* Actividad: combina pose + objetos confirmados + habla + movimiento */
+function nearDist(a, b) { return Math.hypot(a.x - b.x, a.y - b.y); }
+function analyzeActivity(p, track, r) {
+  const lm = p.landmarks;
+  const objs = confirmedObjects();
+  const objNorm = (box) => ({
+    x: (box.originX + box.width / 2) / r.sw,
+    y: (box.originY + box.height / 2) / r.sh,
+  });
+  const points = [];
+  if (lm) {
+    if (lm[15]) points.push(lm[15]);
+    if (lm[16]) points.push(lm[16]);
+    if (lm[0]) points.push(lm[0]);
+  }
+  const anyNear = (names, maxD) => {
+    for (const [name, tr] of objs) {
+      if (!names.includes(name)) continue;
+      for (const box of tr.boxes) {
+        const c = objNorm(box);
+        for (const pt of points) if (nearDist(c, pt) < maxD) return true;
+      }
+    }
+    return false;
+  };
+  const hasObj = (name) => objs.some(([n]) => n === name);
+
+  // hablando: variación de apertura de boca
+  if (track && track.jawHist.length > 8) {
+    const vals = track.jawHist.map(h => h.v);
+    const mean = vals.reduce((a, b) => a + b, 0) / vals.length;
+    const varc = vals.reduce((a, b) => a + (b - mean) ** 2, 0) / vals.length;
+    if (Math.sqrt(varc) > 0.09 && mean > 0.04) return "hablando";
+  }
+  if (anyNear(["móvil"], 0.2)) return "usando el móvil";
+  if (anyNear(["taza", "botella", "copa"], 0.16)) return "bebiendo";
+  if (anyNear(["libro"], 0.22)) return "leyendo";
+  if (hasObj("portátil") || hasObj("teclado")) return "frente al ordenador";
+  if (lm && lm[15] && lm[0] && nearDist(lm[15], lm[0]) < 0.12) return "mano en la cara";
+  if (lm && lm[16] && lm[0] && nearDist(lm[16], lm[0]) < 0.12) return "mano en la cara";
+  if (p.postura.includes("mano levantada")) return "saludando o pidiendo turno";
+
+  // movimiento
+  if (track) {
+    if (track.speed > 0.12) return "en movimiento";
+    if (track.speed > 0.035) return "moviéndose ligeramente";
+  }
+  return "quieta, mirando la escena";
+}
+
+function buildPeople(poseRes, faceRes, now) {
+  const people = [];
+  const poses = poseRes?.landmarks || [];
+  const faces = faceRes?.faceLandmarks || [];
+  const faceBlend = faceRes?.faceBlendshapes || [];
+  const usedFaces = new Set();
+
+  poses.forEach((lm) => {
+    let minX = 1, minY = 1, maxX = 0, maxY = 0;
+    for (const p of lm) {
+      if (p.visibility !== undefined && p.visibility < 0.4) continue;
+      minX = Math.min(minX, p.x); minY = Math.min(minY, p.y);
+      maxX = Math.max(maxX, p.x); maxY = Math.max(maxY, p.y);
+    }
+    let best = -1, bestD = 0.18;
+    faces.forEach((f, j) => {
+      if (usedFaces.has(j)) return;
+      const d = Math.hypot(f[1].x - lm[0].x, f[1].y - lm[0].y);
+      if (d < bestD) { bestD = d; best = j; }
+    });
+    let moodInfo = { mood: "cara no visible", emoji: "❔", jawOpen: 0 };
+    if (best >= 0) { usedFaces.add(best); moodInfo = analyzeMood(faceBlend[best]); }
+    people.push({
+      bbox: { x: minX, y: minY, w: maxX - minX, h: maxY - minY },
+      cx: (minX + maxX) / 2, cy: (minY + maxY) / 2,
+      postura: analyzePosture(lm),
+      orientacion: analyzeOrientation(lm),
+      distancia: analyzeDistance(maxY - minY),
+      landmarks: lm,
+      ...moodInfo,
+    });
+  });
+
+  faces.forEach((f, j) => {
+    if (usedFaces.has(j)) return;
+    let minX = 1, minY = 1, maxX = 0, maxY = 0;
+    for (const p of f) {
+      minX = Math.min(minX, p.x); minY = Math.min(minY, p.y);
+      maxX = Math.max(maxX, p.x); maxY = Math.max(maxY, p.y);
+    }
+    people.push({
+      bbox: { x: minX, y: minY, w: maxX - minX, h: maxY - minY },
+      cx: (minX + maxX) / 2, cy: (minY + maxY) / 2,
+      postura: "solo cara visible",
+      orientacion: "de frente",
+      distancia: analyzeDistance((maxY - minY) * 3),
+      landmarks: null,
+      ...analyzeMood(faceBlend[j]),
+    });
+  });
+  return people;
+}
+
+/* ================= Seguimiento de personas + eventos con antirrebote ================= */
+let nextTrackId = 1;
+const tracks = new Map(); // id -> track
+
+function updatePersonTracks(people, now, dt) {
+  const unmatched = new Set(tracks.keys());
+  for (const p of people) {
+    let bestId = null, bestD = 0.28;
+    for (const id of unmatched) {
+      const tr = tracks.get(id);
+      const d = Math.hypot(tr.cx - p.cx, tr.cy - p.cy);
+      if (d < bestD) { bestD = d; bestId = id; }
+    }
+    if (bestId === null) {
+      const id = nextTrackId++;
+      session.peopleSeen++;
+      const tr = {
+        id, label: `Persona ${id}`, cx: p.cx, cy: p.cy, lastSeen: now,
+        speed: 0, jawHist: [],
+        state: { mood: null, postura: null, actividad: null },
+        pending: { mood: null, postura: null, actividad: null },
+        pendingSince: { mood: 0, postura: 0, actividad: 0 },
+      };
+      tracks.set(id, tr);
+      p.track = tr;
+      addEvent("persona", tr.label, `entra en escena (${p.distancia})`);
+    } else {
+      const tr = tracks.get(bestId);
+      unmatched.delete(bestId);
+      const d = Math.hypot(tr.cx - p.cx, tr.cy - p.cy);
+      const inst = d / Math.max(dt, 16) * 1000; // unidades normalizadas por segundo
+      tr.speed = tr.speed * 0.8 + inst * 0.2;
+      tr.cx = p.cx; tr.cy = p.cy; tr.lastSeen = now;
+      p.track = tr;
+    }
+    const tr = p.track;
+    tr.jawHist.push({ t: now, v: p.jawOpen || 0 });
+    while (tr.jawHist.length && now - tr.jawHist[0].t > 2000) tr.jawHist.shift();
+
+    p.etiqueta = tr.label;
+    p.actividad = analyzeActivity(p, tr, lastContentRect || { sw: 1280, sh: 720 });
+    p.movimiento = tr.speed > 0.12 ? "en movimiento" : tr.speed > 0.035 ? "movimiento ligero" : "quieta";
+
+    // antirrebote de cambios de estado (1.8 s sostenidos) + acumulación de tiempo
+    for (const [key, val] of [["mood", p.mood], ["postura", p.postura], ["actividad", p.actividad]]) {
+      const cur = tr.state[key];
+      if (cur === null) { tr.state[key] = val; continue; }
+      if (val !== cur) {
+        if (tr.pending[key] === val) {
+          if (now - tr.pendingSince[key] > 1800) {
+            tr.state[key] = val;
+            tr.pending[key] = null;
+            addEvent(key === "mood" ? "mood" : key, tr.label,
+              key === "mood" ? `ánimo: ${val}` : key === "postura" ? `postura: ${val}` : `actividad: ${val}`);
+          }
+        } else { tr.pending[key] = val; tr.pendingSince[key] = now; }
+      } else tr.pending[key] = null;
+    }
+    addTime(session.moodTime, tr.state.mood, dt);
+    addTime(session.postureTime, tr.state.postura, dt);
+    addTime(session.activityTime, tr.state.actividad, dt);
+  }
+  for (const id of unmatched) {
+    const tr = tracks.get(id);
+    if (now - tr.lastSeen > 1500) {
+      addEvent("persona", tr.label, "sale de escena");
+      tracks.delete(id);
+    }
+  }
+}
+
+/* ================= Dibujo ================= */
 const POSE_CONNECTIONS = [
   [11,12],[11,13],[13,15],[12,14],[14,16],[11,23],[12,24],[23,24],
   [23,25],[25,27],[24,26],[26,28],
 ];
 const COLORS = ["#58a6ff", "#3fb950", "#d29922", "#bc8cff", "#39c5cf", "#f85149"];
+let lastContentRect = null;
 
 function sizeOverlay() {
   const wrap = $("video-wrap");
@@ -618,40 +901,38 @@ function contentRect() {
   return { x: (W - sw * s) / 2, y: (H - sh * s) / 2, w: sw * s, h: sh * s, sw, sh };
 }
 
-function draw(people, objects) {
+function draw(people, now) {
   sizeOverlay();
   clearOverlay();
   const ctx = els.overlay.getContext("2d");
   const r = contentRect();
+  lastContentRect = r;
   const nx = (x) => r.x + x * r.w;
   const ny = (y) => r.y + y * r.h;
 
-  // Objetos (coordenadas en píxeles del vídeo)
   if (els.chkObjects.checked) {
     ctx.lineWidth = 1.5;
-    for (const det of objects) {
-      const name = objName(det);
-      if (!name) continue;
-      const b = det.boundingBox;
-      const x = r.x + (b.originX / r.sw) * r.w;
-      const y = r.y + (b.originY / r.sh) * r.h;
-      const w = (b.width / r.sw) * r.w;
-      const h = (b.height / r.sh) * r.h;
-      ctx.strokeStyle = "rgba(139,148,158,.9)";
-      ctx.strokeRect(x, y, w, h);
-      ctx.font = "11px sans-serif";
-      const label = `${name} ${(det.categories[0].score * 100) | 0}%`;
-      const tw = ctx.measureText(label).width + 8;
-      ctx.fillStyle = "rgba(13,17,23,.8)";
-      ctx.fillRect(x, y - 16, tw, 16);
-      ctx.fillStyle = "#8b949e";
-      ctx.fillText(label, x + 4, y - 4);
+    for (const [name, tr] of confirmedObjects()) {
+      for (const b of tr.boxes) {
+        const x = r.x + (b.originX / r.sw) * r.w;
+        const y = r.y + (b.originY / r.sh) * r.h;
+        const w = (b.width / r.sw) * r.w;
+        const h = (b.height / r.sh) * r.h;
+        ctx.strokeStyle = "rgba(57,197,207,.85)";
+        ctx.strokeRect(x, y, w, h);
+        ctx.font = "11px sans-serif";
+        const label = `${name} ${(tr.score * 100) | 0}%`;
+        const tw = ctx.measureText(label).width + 8;
+        ctx.fillStyle = "rgba(13,17,23,.8)";
+        ctx.fillRect(x, y - 16, tw, 16);
+        ctx.fillStyle = "#39c5cf";
+        ctx.fillText(label, x + 4, y - 4);
+      }
     }
   }
 
-  // Personas
   people.forEach((p, i) => {
-    const col = COLORS[i % COLORS.length];
+    const col = COLORS[(p.track?.id ?? i) % COLORS.length];
     const b = p.bbox;
     const x = nx(b.x), y = ny(b.y), w = b.w * r.w, h = b.h * r.h;
     ctx.strokeStyle = col;
@@ -665,21 +946,16 @@ function draw(people, objects) {
         const pa = p.landmarks[a], pb = p.landmarks[bIdx];
         if (!pa || !pb) continue;
         if ((pa.visibility ?? 1) < 0.4 || (pb.visibility ?? 1) < 0.4) continue;
-        ctx.beginPath();
-        ctx.moveTo(nx(pa.x), ny(pa.y));
-        ctx.lineTo(nx(pb.x), ny(pb.y));
-        ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(nx(pa.x), ny(pa.y)); ctx.lineTo(nx(pb.x), ny(pb.y)); ctx.stroke();
       }
       ctx.fillStyle = col;
       for (const lm of p.landmarks) {
         if ((lm.visibility ?? 1) < 0.4) continue;
-        ctx.beginPath();
-        ctx.arc(nx(lm.x), ny(lm.y), 3, 0, Math.PI * 2);
-        ctx.fill();
+        ctx.beginPath(); ctx.arc(nx(lm.x), ny(lm.y), 3, 0, Math.PI * 2); ctx.fill();
       }
     }
 
-    const label = `${p.emoji} ${p.etiqueta} · ${p.mood}`;
+    const label = `${p.emoji} ${p.etiqueta} · ${p.actividad}`;
     ctx.font = "bold 12px sans-serif";
     const tw = ctx.measureText(label).width + 12;
     ctx.fillStyle = col;
@@ -689,41 +965,39 @@ function draw(people, objects) {
   });
 }
 
-/* ---------- Paneles laterales ---------- */
-function renderPanels(people, objects) {
+/* ================= Paneles ================= */
+function renderPanels(people) {
   if (!people.length) {
     els.personas.innerHTML = '<div class="empty">No se detectan personas ahora mismo.</div>';
   } else {
     els.personas.innerHTML = people.map(p => `
       <div class="person-card">
-        <div class="p-title">${p.emoji} ${escapeHtml(p.etiqueta)}</div>
+        <div class="p-title">${p.emoji} ${escapeHtml(p.etiqueta)}
+          <span class="sub">· ${escapeHtml(p.distancia)} · ${escapeHtml(p.orientacion)}</span>
+        </div>
         <div class="attr-row">
+          <span class="attr activity"><b>Actividad</b>${escapeHtml(p.actividad)}</span>
           <span class="attr posture"><b>Postura</b>${escapeHtml(p.postura)}</span>
           <span class="attr mood"><b>Ánimo</b>${escapeHtml(p.mood)}</span>
+          <span class="attr motion"><b>Movimiento</b>${escapeHtml(p.movimiento)}</span>
         </div>
       </div>`).join("");
   }
 
-  const counts = new Map();
-  for (const det of objects) {
-    const name = objName(det);
-    if (!name) continue;
-    counts.set(name, (counts.get(name) || 0) + 1);
-  }
-  if (!counts.size) {
-    els.objetos.innerHTML = '<div class="empty">No se detectan objetos ahora mismo.</div>';
+  const objs = confirmedObjects();
+  if (!objs.length) {
+    els.objetos.innerHTML = '<div class="empty">Ningún objeto confirmado ahora mismo.</div>';
   } else {
-    els.objetos.innerHTML = [...counts.entries()]
-      .sort((a, b) => b[1] - a[1])
-      .map(([name, n]) => `<span class="object-chip"><span class="count">${n}×</span> ${escapeHtml(name)}</span>`)
+    els.objetos.innerHTML = objs
+      .sort((a, b) => b[1].count - a[1].count)
+      .map(([name, tr]) => `<span class="object-chip"><span class="count">${tr.count}×</span> ${escapeHtml(name)}
+        <span style="color:var(--muted)">${(tr.score * 100) | 0}%</span></span>`)
       .join("");
   }
 }
 
-/* ---------- Análisis profundo con Claude (opcional) ---------- */
-let claudeBusy = false;
-let claudeTimer = null;
-let totalIn = 0, totalOut = 0;
+/* ================= Claude: análisis profundo ================= */
+let claudeBusy = false, claudeTimer = null, totalIn = 0, totalOut = 0;
 
 function captureFrame() {
   const sw = els.video.videoWidth, sh = els.video.videoHeight;
@@ -739,15 +1013,18 @@ function captureFrame() {
 async function claudeAnalyze() {
   if (claudeBusy || !running) return;
   const apiKey = els.apiKey.value.trim();
-  if (!apiKey) {
-    log("Para el análisis profundo, introduce tu API key de Anthropic.", true);
-    return;
-  }
+  if (!apiKey) { log("Para el análisis profundo, introduce tu API key de Anthropic.", true); return; }
   const frame = captureFrame();
   if (!frame) return;
   claudeBusy = true;
   els.btnClaude.disabled = true;
   els.btnClaude.textContent = "🧠 Analizando…";
+
+  // contexto local para que Claude compare y enriquezca
+  const localCtx = [...tracks.values()].map(tr =>
+    `${tr.label}: postura=${tr.state.postura}, ánimo=${tr.state.mood}, actividad=${tr.state.actividad}`).join("; ") || "sin personas";
+  const objCtx = confirmedObjects().map(([n, tr]) => `${tr.count}× ${n}`).join(", ") || "ninguno";
+
   try {
     const res = await fetch("https://api.anthropic.com/v1/messages", {
       method: "POST",
@@ -760,29 +1037,30 @@ async function claudeAnalyze() {
       body: JSON.stringify({
         model: els.model.value,
         max_tokens: 1500,
-        system: "Eres un analista de escenas. Describes contexto, actividades e interacciones en español, de forma clara y breve. Nunca identificas la identidad de las personas.",
+        system: "Eres un analista de escenas en tiempo real. Describes contexto, actividades e interacciones en español, breve y concreto. Nunca identificas la identidad de las personas.",
         messages: [{
           role: "user",
           content: [
             { type: "image", source: { type: "base64", media_type: "image/jpeg", data: frame } },
-            { type: "text", text: "Describe la escena: qué está pasando, qué hace cada persona, su lenguaje corporal y estado de ánimo aparente, interacciones entre personas u objetos, y cualquier detalle relevante del contexto. Máximo 6-8 frases, en español." },
+            { type: "text", text:
+              `El detector local dice — personas: ${localCtx}. Objetos confirmados: ${objCtx}.\n` +
+              "Analiza el frame: 1) ¿Qué está pasando realmente en la escena? 2) ¿Qué hace cada persona y qué transmite su lenguaje corporal? " +
+              "3) ¿Hay algo que el detector local haya pasado por alto o detectado mal? 4) Detalles de contexto relevantes. Máximo 8 frases, en español." },
           ],
         }],
       }),
     });
     const data = await res.json();
     if (!res.ok) throw new Error(data?.error?.message || res.statusText);
-    if (data.stop_reason === "refusal") {
-      log("Claude rechazó este frame (clasificador de seguridad).", true);
-      return;
-    }
+    if (data.stop_reason === "refusal") { log("Claude rechazó este frame (clasificador de seguridad).", true); return; }
     const text = (data.content || []).find(b => b.type === "text")?.text || "(sin texto)";
     els.claudeResult.style.display = "block";
     els.claudeResult.textContent = "🧠 " + text;
+    addEvent("claude", "Claude", text.length > 160 ? text.slice(0, 160) + "…" : text);
     if (data.usage) {
       totalIn += data.usage.input_tokens || 0;
       totalOut += data.usage.output_tokens || 0;
-      els.usage.textContent = `Tokens Claude acumulados — entrada: ${totalIn.toLocaleString()} · salida: ${totalOut.toLocaleString()}`;
+      els.usage.textContent = `Tokens Claude — entrada: ${totalIn.toLocaleString()} · salida: ${totalOut.toLocaleString()}`;
     }
     log("Análisis profundo completado.");
   } catch (err) {
@@ -790,25 +1068,22 @@ async function claudeAnalyze() {
   } finally {
     claudeBusy = false;
     els.btnClaude.disabled = !running;
-    els.btnClaude.textContent = "🧠 Análisis profundo (Claude)";
+    els.btnClaude.textContent = "🧠 Análisis profundo";
   }
 }
 
-/* ---------- Eventos ---------- */
+/* ================= Eventos UI ================= */
 els.btnStart.addEventListener("click", start);
 els.btnStop.addEventListener("click", stop);
 els.btnClaude.addEventListener("click", claudeAnalyze);
 els.claudeAuto.addEventListener("change", () => {
   if (claudeTimer) { clearInterval(claudeTimer); claudeTimer = null; }
   const ms = parseInt(els.claudeAuto.value, 10);
-  if (ms > 0) {
-    claudeTimer = setInterval(claudeAnalyze, ms);
-    log(`Análisis profundo automático cada ${ms / 1000} s.`);
-  }
+  if (ms > 0) { claudeTimer = setInterval(claudeAnalyze, ms); log(`Análisis profundo automático cada ${ms / 1000} s.`); }
 });
 window.addEventListener("resize", sizeOverlay);
 sizeOverlay();
-setStatus("Listo — pulsa «Iniciar tiempo real»", "var(--muted)");
+setStatus("Listo — pulsa «Iniciar sesión»", "var(--muted)");
 </script>
 </body>
 </html>

@@ -1,39 +1,69 @@
-# 👁️ Visión IA en Tiempo Real — Personas, Objetos, Posturas y Mood
+# 👁️ Vision AI Live
 
-Aplicación web autocontenida (un solo archivo HTML) con **detección en tiempo real
-en el navegador** (~15-30 FPS, sin coste por frame) y un **análisis profundo
-opcional con la API de Claude**.
+**Análisis de personas y actividad en tiempo real, 100% en el navegador** — con un
+motor local (MediaPipe, gratis, sin servidor) y análisis contextual profundo
+opcional con la **API de Claude**.
 
-## Dos motores
+Un solo archivo (`index.html`). Sin instalación, sin backend, sin base de datos.
 
-| Motor | Qué hace | Dónde corre | Coste |
-|---|---|---|---|
-| **Tiempo real** (MediaPipe) | Personas con esqueleto, postura (de pie/sentada, brazos cruzados/levantados, inclinación), estado de ánimo por expresión facial, y ~80 tipos de objetos con cajas en vivo | 100% local, en tu navegador (GPU) | Gratis |
-| **Análisis profundo** (Claude) | Descripción rica del contexto: qué está pasando, interacciones, actividades | API de Anthropic | Tokens por frame |
+## ✨ Qué hace
 
-## Cómo usarla
-
-1. Abre `vision/index.html` en Chrome/Edge/Firefox (doble clic o `npx serve vision`).
-   Hace falta internet la primera vez para descargar los modelos de MediaPipe (CDN).
-2. Pulsa **▶ Iniciar tiempo real** y acepta el permiso de cámara. Verás cajas,
-   esqueleto, postura y mood actualizándose en vivo, sin API key.
-3. (Opcional) Pega tu API key de Anthropic y pulsa **🧠 Análisis profundo** —
-   o actívalo automático cada 15/30/60 s — para que Claude describa la escena.
-
-## Qué detecta en tiempo real
-
-- 🧍 **Personas** (hasta 4) con caja y esqueleto de 33 puntos
+### En tiempo real (local, ~15-30 FPS, gratis)
+- 🧍 **Detección y seguimiento de personas** (hasta 4) con ID estable, caja y esqueleto de 33 puntos
 - 🧘 **Postura**: de pie / sentada, inclinación, brazos cruzados / levantados / una mano alzada
-- 🙂 **Mood** por expresión facial (blendshapes): sonriendo, riendo, sorprendida,
-  enfadada, ceño fruncido, seria, ojos cerrados/cansancio, neutral…
-- 📦 **Objetos**: 80 clases COCO (móvil, portátil, taza, botella, silla, libro, mascotas…)
-  traducidas al español
+- 🙂 **Estado de ánimo** por expresión facial (blendshapes): sonriendo, riendo, sorprendida, enfadada, concentrada, seria, ojos cerrados…
+- 🏃 **Actividad inferida**: hablando (por movimiento de boca), usando el móvil, bebiendo, leyendo, frente al ordenador, mano en la cara, saludando, en movimiento, quieta…
+- 📏 **Datos extra por persona**: distancia aproximada, orientación (de frente / girada / de espaldas), nivel de movimiento
+- 📦 **Objetos** (80 clases COCO, en español) con **filtro anti-falsos-positivos**: un objeto solo se confirma si se ve varias pasadas seguidas con confianza alta; clases problemáticas (corbata, frisbee, esquís…) exigen aún más evidencia
 
-## Límites y uso responsable
+### Registro completo de sesión
+- 🕒 **Línea de tiempo de eventos**: entra/sale una persona, cambia de ánimo, cambia de postura, cambia de actividad, aparece/desaparece un objeto (con antirrebote: los cambios deben sostenerse ~2 s para registrarse)
+- 📊 **Estadísticas en vivo**: duración, personas vistas, % de tiempo por estado de ánimo, por postura y por actividad
+- 💾 **Exportación** de toda la sesión a **JSON** o **CSV** con un clic
 
-- La detección en tiempo real es **100% local** — ningún frame sale de tu equipo.
-  Solo el «Análisis profundo» envía un frame a la API de Anthropic.
-- No hay reconocimiento facial: nada identifica **quién** es una persona.
-- El mood es una estimación por expresión visible, no una lectura real de emociones.
-- Usa la herramienta solo con consentimiento de las personas grabadas y nunca
-  para vigilancia encubierta (política de uso de Anthropic).
+### Análisis profundo (opcional, API de Claude)
+- 🧠 Envía un frame + el contexto del detector local a Claude, que describe qué está
+  pasando realmente, las interacciones, y corrige lo que el detector local haya
+  malinterpretado. Manual o automático cada 15/30/60 s.
+
+## 🚀 Uso
+
+1. Abre `index.html` en Chrome/Edge/Firefox (doble clic, o `npx serve .`).
+   La primera vez necesita internet para descargar los modelos de MediaPipe.
+2. Pulsa **▶ Iniciar sesión** y acepta el permiso de cámara.
+3. (Opcional) Pega tu API key de Anthropic para el análisis profundo —
+   se guarda solo en tu navegador ([consíguela aquí](https://platform.claude.com)).
+4. Al terminar, exporta la sesión a JSON/CSV desde la línea de tiempo.
+
+## 🏗️ Arquitectura
+
+```
+Cámara ──▶ MediaPipe (local, GPU)
+             ├─ Pose Landmarker ──▶ postura, movimiento, esqueleto
+             ├─ Face Landmarker ──▶ mood (blendshapes), habla
+             └─ Object Detector ──▶ objetos (con suavizado temporal)
+                        │
+                        ▼
+             Tracker de personas (IDs estables)
+             + inferencia de actividad (pose × objetos × habla)
+                        │
+                        ├──▶ Overlay en vivo + paneles
+                        ├──▶ Registro de eventos + estadísticas + export
+                        └──▶ (opcional) Claude API: análisis contextual profundo
+```
+
+## 🔒 Privacidad y uso responsable
+
+- La detección en tiempo real corre **100% en tu equipo** — ningún frame sale del navegador.
+- Solo el «Análisis profundo» envía un frame a la API de Anthropic.
+- **No hay reconocimiento facial**: nada identifica quién es una persona.
+- El estado de ánimo es una estimación por expresión visible, no una lectura real de emociones.
+- Úsalo solo con **consentimiento** de las personas grabadas y nunca para vigilancia encubierta.
+
+## 🗺️ Ideas de evolución
+
+- Alertas configurables (p. ej. «avísame si alguien se cae» vía análisis de Claude)
+- Historial persistente entre sesiones (IndexedDB) y gráficas temporales
+- Modo multi-cámara y vista de sala
+- Detección de caídas y posturas de riesgo (ergonomía en el trabajo)
+- Resumen automático de la sesión generado por Claude a partir del CSV de eventos
